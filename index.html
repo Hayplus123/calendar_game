@@ -79,9 +79,9 @@
     .player small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
     .player strong { display: block; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .versus { color: #7182a5; font-size: 11px; font-weight: 900; letter-spacing: .16em; }
-    .date-stage { text-align: center; padding: 24px 15px 27px; border-radius: 20px; border: 1px solid #6e9cff36; background: radial-gradient(ellipse at 50% 0%, #4267a544, transparent 70%), #101a30; }
+    .date-stage { text-align: center; padding: 13px 15px 16px; border-radius: 20px; border: 1px solid #6e9cff36; background: radial-gradient(ellipse at 50% 0%, #4267a544, transparent 70%), #101a30; }
     .date-stage .date-label { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-    .big-date { font-size: clamp(55px, 11vw, 88px); font-weight: 900; line-height: 1.05; letter-spacing: -.055em; margin: 8px 0 5px; }
+    .big-date { font-size: clamp(34px, 6vw, 48px); font-weight: 900; line-height: 1.05; letter-spacing: -.055em; margin: 8px 0 5px; }
     .date-hint { color: var(--muted); font-size: 13px; }
     .move-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 18px; }
     .move-box { padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: #101a30; min-width: 0; }
@@ -98,7 +98,7 @@
     .history-list { display: flex; flex-wrap: wrap; gap: 7px; }
     .history-item { padding: 7px 10px; font-size: 11px; color: #bfcae1; background: #1a2944; border: 1px solid var(--line); border-radius: 9px; }
     .history-item b { color: white; }
-    .chat-panel { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: #101a30; }
+    .chat-panel { display: none; margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: #101a30; }
     .chat-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .chat-heading h3 { margin: 0; font-size: 14px; }
     .chat-messages { height: 205px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #0b1427; border: 1px solid var(--line); border-radius: 12px; }
@@ -151,6 +151,7 @@
       <div class="eyebrow">The date-changing strategy game</div>
       <h2>Can you reach<br>December 31 first?</h2>
       <p class="sub">Take turns moving forward through the calendar. On each turn, change the month <b>or</b> the day — never both. The first player to land exactly on December 31 wins.</p>
+      <div id="homeNotice" class="notice info" role="status" aria-live="polite"></div>
       <div class="mode-grid">
         <button class="mode-card" onclick="showScreen('localSetupScreen')">
           <span class="mode-icon">👥</span><strong>Local multiplayer</strong><span>Two players, one device. Take turns choosing moves.</span>
@@ -222,7 +223,7 @@
       </div>
       <div id="winnerBox" class="winner-box"><strong id="winnerText">Player 1 wins!</strong><span>The game board ends on December 31. Nice game!</span></div>
       <div class="history"><h3>Recent moves</h3><div id="historyList" class="history-list"><span class="tiny">No moves yet. The game starts on January 1.</span></div></div>
-      <section class="chat-panel" aria-label="Game chat">
+      <section id="chatPanel" class="chat-panel" aria-label="Game chat">
         <div class="chat-heading"><h3>💬 Game chat</h3><span class="tiny">Chat and emotes are visible to both players</span></div>
         <div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-empty">No messages yet. Say hello!</div></div>
         <form id="chatForm" class="chat-form">
@@ -247,7 +248,7 @@
       </section>
       <div class="game-footer">
         <span class="tiny" id="gameFootnote">A move can change the month OR the day — not both.</span>
-        <div class="actions" style="margin:0"><button class="btn secondary" onclick="returnToMenu()">Main menu</button><button id="playAgainBtn" class="btn" style="display:none" onclick="playAgainLocal()">Play again</button></div>
+        <div class="actions" style="margin:0"><button id="giveUpBtn" class="btn danger" onclick="giveUpGame()">Give up</button><button class="btn secondary" onclick="returnToMenu()">Main menu</button><button id="playAgainBtn" class="btn" style="display:none" onclick="playAgainLocal()">Play again</button></div>
       </div>
       <div id="gameNotice" class="notice"></div>
     </section>
@@ -292,10 +293,11 @@
     }
     function startLocalGame() {
       stopPolling();
-      onlineGame = false;
+      onlineGame = false; onlineRoom = ''; onlineToken = ''; onlineSlot = 0;
+      clearHomeNotice();
       localGame = {
         names: [safeName(document.getElementById('localName1').value, 'Player 1'), safeName(document.getElementById('localName2').value, 'Player 2')],
-        month: 1, day: 1, turn: 1, winner: 0, moves: [], chat: []
+        month: 1, day: 1, turn: 1, winner: 0, moves: []
       };
       renderLocalGame();
       showScreen('gameScreen');
@@ -308,6 +310,8 @@
       document.getElementById('gameSubtitle').textContent = g.winner ? 'December 31 has been reached.' : 'Choose one part of the date to move forward.';
       document.getElementById('connectionStatus').textContent = 'LOCAL GAME';
       document.getElementById('roomShare').style.display = 'none';
+      document.getElementById('chatPanel').style.display = 'none';
+      document.getElementById('giveUpBtn').style.display = 'inline-block';
       document.getElementById('playerName1').textContent = g.names[0];
       document.getElementById('playerName2').textContent = g.names[1];
       document.getElementById('playerCard1').classList.toggle('active-turn', !g.winner && g.turn === 1);
@@ -321,7 +325,6 @@
       document.getElementById('gameFootnote').textContent = 'A move can change the month OR the day — not both.';
       drawChoices(g.month, g.day, !g.winner, (m, d) => makeLocalMove(m, d));
       renderHistory(g.moves);
-      renderChat(g.chat || [], 2);
     }
     function drawChoices(month, day, enabled, onMove) {
       const monthBox = document.getElementById('monthChoices');
@@ -357,8 +360,13 @@
       g.month = month; g.day = day;
       g.moves.unshift({ player, name: g.names[player - 1], from, to: fullDate(month, day) });
       g.moves = g.moves.slice(0, 12);
-      if (month === 12 && day === 31) g.winner = player;
-      else g.turn = player === 1 ? 2 : 1;
+      if (month === 12 && day === 31) {
+        g.winner = player;
+        g.moves = g.moves.slice(0, 12);
+        showHomeNotice(`${g.names[player - 1]} wins by reaching December 31!`);
+        return;
+      }
+      g.turn = player === 1 ? 2 : 1;
       renderLocalGame();
     }
     function isLegalMove(oldMonth, oldDay, newMonth, newDay) {
@@ -440,20 +448,7 @@
 
     async function sendChatItem(type, content) {
       if (!content || chatBusy) return false;
-      if (!onlineGame) {
-        if (!localGame) return false;
-        const player = localGame.winner || localGame.turn;
-        localGame.chat.push({
-          player,
-          name: localGame.names[player - 1],
-          type,
-          content,
-          time: new Date().toISOString()
-        });
-        localGame.chat = localGame.chat.slice(-30);
-        renderChat(localGame.chat, 2);
-        return true;
-      }
+      if (!onlineGame) return false;
       if (!onlineRoom || !onlineToken) return false;
       chatBusy = true;
       setChatControlsDisabled(true);
@@ -482,11 +477,52 @@
     function playAgainLocal() {
       if (!localGame) return;
       const names = [...localGame.names];
-      localGame = { names, month: 1, day: 1, turn: 1, winner: 0, moves: [], chat: [] };
-      clearNotice('gameNotice'); renderLocalGame();
+      clearHomeNotice();
+      localGame = { names, month: 1, day: 1, turn: 1, winner: 0, moves: [] };
+      clearNotice('gameNotice'); renderLocalGame(); showScreen('gameScreen');
+    }
+    function clearHomeNotice() {
+      const el = document.getElementById('homeNotice');
+      el.textContent = ''; el.className = 'notice info';
+    }
+    function showHomeNotice(message) {
+      stopPolling();
+      onlineGame = false; onlineBusy = false; chatBusy = false;
+      onlineRoom = ''; onlineToken = ''; onlineSlot = 0;
+      latestOnlineState = null; latestOnlineVersion = -1;
+      const el = document.getElementById('homeNotice');
+      el.textContent = message || 'The game has ended.';
+      el.className = 'notice info show';
+      showScreen('homeScreen');
+    }
+    function finishOnlineGame(state) {
+      const message = state && state.endMessage ? state.endMessage :
+        (state && state.winner ? `${state.winner === 1 ? state.player1Name : state.player2Name} wins!` : 'The other player left the game.');
+      showHomeNotice(message);
+    }
+    async function giveUpGame() {
+      if (onlineGame) {
+        if (!confirm('Give up this online game and leave the room?')) return;
+        if (!confirm('Confirm one more time: end the game and tell the other player you left?')) return;
+        try {
+          const result = await apiCall({ action: 'leave', room: onlineRoom, token: onlineToken, source: 'give-up' });
+          finishOnlineGame(result.state || { endMessage: 'You left the game.' });
+        } catch (err) {
+          setNotice('gameNotice', err.message, 'error');
+        }
+        return;
+      }
+      if (!localGame) return;
+      if (!confirm('Give up this local game?')) return;
+      if (!confirm('Are you sure? The other player will win.')) return;
+      const quitter = localGame.turn;
+      const winner = quitter === 1 ? 2 : 1;
+      showHomeNotice(`${localGame.names[quitter - 1]} gave up. ${localGame.names[winner - 1]} wins!`);
     }
     function returnToMenu() {
-      stopPolling(); onlineGame = false; onlineBusy = false; onlineRoom = ''; onlineSlot = 0;
+      if (onlineGame) { giveUpGame(); return; }
+      stopPolling(); onlineGame = false; onlineBusy = false;
+      onlineRoom = ''; onlineToken = ''; onlineSlot = 0;
       showScreen('homeScreen');
     }
 
@@ -547,8 +583,11 @@
     }
     function enterOnlineGame(room, state) {
       onlineGame = true; onlineRoom = room; onlineToken = getPlayerToken(); onlineSlot = Number(state.myPlayer || 0); latestOnlineVersion = -1; latestOnlineState = null; onlineBusy = false;
+      clearHomeNotice();
       showScreen('gameScreen');
-      document.getElementById('roomShare').style.display = 'block';
+      document.getElementById('chatPanel').style.display = 'block';
+      document.getElementById('giveUpBtn').style.display = 'inline-block';
+      document.getElementById('roomShare').style.display = state.status === 'waiting' ? 'block' : 'none';
       document.getElementById('roomCodeText').textContent = room;
       document.getElementById('playAgainBtn').style.display = 'none';
       applyOnlineState(state);
@@ -559,7 +598,7 @@
       catch (_) { setNotice('gameNotice', `Your room code is ${onlineRoom}. Copy it manually.`, 'info'); }
     }
     function startPolling() {
-      stopPolling(); pollOnlineState(); pollTimer = setInterval(pollOnlineState, 2500);
+      stopPolling(); pollOnlineState(); pollTimer = setInterval(pollOnlineState, 1000);
     }
     function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
     async function pollOnlineState() {
@@ -573,6 +612,7 @@
     }
     function applyOnlineState(s) {
       if (!s) return;
+      if (s.status === 'ended' || Number(s.winner || 0) !== 0) { finishOnlineGame(s); return; }
       latestOnlineVersion = Number(s.version || 0);
       latestOnlineState = s;
       onlineSlot = Number(s.myPlayer || onlineSlot || 0);
@@ -580,7 +620,7 @@
       document.getElementById('gameTitle').textContent = s.status === 'waiting' ? 'Your room is ready.' : (s.winner ? 'Game complete!' : 'The calendar is yours.');
       document.getElementById('gameSubtitle').textContent = s.status === 'waiting' ? 'Your friend needs to join before the first move.' : 'Choose one part of the date to move forward.';
       document.getElementById('connectionStatus').textContent = '● CONNECTED';
-      document.getElementById('roomShare').style.display = 'block';
+      document.getElementById('roomShare').style.display = s.status === 'waiting' ? 'block' : 'none';
       document.getElementById('roomCodeText').textContent = onlineRoom;
       document.getElementById('playerName1').textContent = s.player1Name || 'Player 1';
       document.getElementById('playerName2').textContent = s.player2Name || 'Waiting...';
@@ -615,6 +655,20 @@
     document.getElementById('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
     document.getElementById('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnlineRoom(); });
     document.getElementById('onlineName').addEventListener('keydown', e => { if (e.key === 'Enter') createOnlineRoom(); });
+
+    // Browsers only permit one native confirmation dialog for closing a tab.
+    // If the player confirms leaving, pagehide sends the leave event to Apps Script.
+    window.addEventListener('beforeunload', event => {
+      if (onlineGame && onlineRoom && onlineToken) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (!onlineGame || !onlineRoom || !onlineToken || !checkApiConfigured() || !navigator.sendBeacon) return;
+      const payload = new URLSearchParams({ action: 'leave', room: onlineRoom, token: onlineToken, source: 'tab-close' });
+      navigator.sendBeacon(APPS_SCRIPT_URL, payload);
+    });
   </script>
 </body>
 </html>
