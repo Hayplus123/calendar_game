@@ -139,7 +139,7 @@
           <span class="mode-icon">🌐</span><strong>Online multiplayer</strong><span>Create a room or join a friend using a room code.</span>
         </button>
       </div>
-      <div class="notice info show" style="margin-top:22px">Every move must be later than the current date. You may skip ahead, but you cannot change the month and day in the same move.</div>
+      <div class="notice info show" style="margin-top:22px">This game uses a simplified calendar: every month has 31 days, including February. You may change the month OR the day on each turn, and moves must go forward.</div>
     </section>
 
     <section id="localSetupScreen" class="screen panel">
@@ -192,7 +192,7 @@
       <div id="waitingText" class="waiting"><span class="spinner"></span>Waiting for the other player to join this room...</div>
       <div class="move-columns">
         <div class="move-box">
-          <h3>📅 Change the month</h3><p>Keep the day the same. Pick a later month where that day exists.</p>
+          <h3>📅 Change the month</h3><p>Keep the day the same. Any later month is allowed, even if the date is unusual.</p>
           <div id="monthChoices" class="choice-grid"></div>
         </div>
         <div class="move-box">
@@ -200,7 +200,7 @@
           <div id="dayChoices" class="choice-grid"></div>
         </div>
       </div>
-      <div id="winnerBox" class="winner-box"><strong id="winnerText">Player 1 wins!</strong><span>The calendar ends on December 31. Nice game!</span></div>
+      <div id="winnerBox" class="winner-box"><strong id="winnerText">Player 1 wins!</strong><span>The game board ends on December 31. Nice game!</span></div>
       <div class="history"><h3>Recent moves</h3><div id="historyList" class="history-list"><span class="tiny">No moves yet. The game starts on January 1.</span></div></div>
       <div class="game-footer">
         <span class="tiny" id="gameFootnote">A move can change the month OR the day — not both.</span>
@@ -214,7 +214,7 @@
     // Paste your deployed Google Apps Script Web App URL here (the one ending in /exec).
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeQFG3i_1e2n_5Q8nnLqX4tCvbX6fWFgk3UiHVEOZnNf61zTG1fD2hyx4Qm19xSiOTsw/exec";
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // This game uses a non-leap-year calendar.
+    const MAX_DAY = 31; // Every month has 31 game-days, regardless of the real-world calendar.
     let localGame = null;
     let onlineGame = false;
     let onlineRoom = "";
@@ -283,18 +283,16 @@
       const dayBox = document.getElementById('dayChoices');
       monthBox.replaceChildren(); dayBox.replaceChildren();
       for (let m = month + 1; m <= 12; m++) {
-        if (day <= DAYS_IN_MONTH[m - 1]) {
-          const b = document.createElement('button');
-          b.className = 'choice'; b.textContent = `${MONTHS[m - 1].slice(0, 3)} ${day}`;
-          b.disabled = !enabled;
-          b.addEventListener('click', () => onMove(m, day));
-          monthBox.appendChild(b);
-        }
+        const b = document.createElement('button');
+        b.className = 'choice'; b.textContent = `${MONTHS[m - 1].slice(0, 3)} ${day}`;
+        b.disabled = !enabled;
+        b.addEventListener('click', () => onMove(m, day));
+        monthBox.appendChild(b);
       }
       if (!monthBox.children.length) {
-        const t = document.createElement('span'); t.className = 'tiny'; t.textContent = 'No later month keeps this day valid.'; monthBox.appendChild(t);
+        const t = document.createElement('span'); t.className = 'tiny'; t.textContent = 'No later months available.'; monthBox.appendChild(t);
       }
-      for (let d = day + 1; d <= DAYS_IN_MONTH[month - 1]; d++) {
+      for (let d = day + 1; d <= MAX_DAY; d++) {
         const b = document.createElement('button');
         b.className = 'choice'; b.textContent = `${MONTHS[month - 1].slice(0, 3)} ${d}`;
         b.disabled = !enabled;
@@ -319,9 +317,13 @@
       renderLocalGame();
     }
     function isLegalMove(oldMonth, oldDay, newMonth, newDay) {
-      const monthMove = newMonth > oldMonth && newDay === oldDay && newDay <= DAYS_IN_MONTH[newMonth - 1];
-      const dayMove = newMonth === oldMonth && newDay > oldDay && newDay <= DAYS_IN_MONTH[newMonth - 1];
-      return Number.isInteger(newMonth) && Number.isInteger(newDay) && (monthMove || dayMove) && newMonth >= 1 && newMonth <= 12;
+      if (!Number.isInteger(oldMonth) || !Number.isInteger(oldDay) ||
+          !Number.isInteger(newMonth) || !Number.isInteger(newDay)) return false;
+      if (oldMonth < 1 || oldMonth > 12 || oldDay < 1 || oldDay > MAX_DAY) return false;
+      if (newMonth < 1 || newMonth > 12 || newDay < 1 || newDay > MAX_DAY) return false;
+      const monthMove = newMonth > oldMonth && newDay === oldDay;
+      const dayMove = newMonth === oldMonth && newDay > oldDay;
+      return monthMove || dayMove;
     }
     function renderHistory(moves) {
       const box = document.getElementById('historyList');
