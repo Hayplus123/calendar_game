@@ -98,6 +98,24 @@
     .history-list { display: flex; flex-wrap: wrap; gap: 7px; }
     .history-item { padding: 7px 10px; font-size: 11px; color: #bfcae1; background: #1a2944; border: 1px solid var(--line); border-radius: 9px; }
     .history-item b { color: white; }
+    .chat-panel { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: #101a30; }
+    .chat-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chat-heading h3 { margin: 0; font-size: 14px; }
+    .chat-messages { height: 205px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #0b1427; border: 1px solid var(--line); border-radius: 12px; }
+    .chat-empty { color: var(--muted); font-size: 12px; margin: auto; text-align: center; padding: 12px; }
+    .chat-message { max-width: 88%; align-self: flex-start; padding: 8px 11px; border-radius: 12px 12px 12px 4px; background: #1b2d4d; border: 1px solid #7894c022; overflow-wrap: anywhere; }
+    .chat-message.mine { align-self: flex-end; background: #23466a; border-color: #6e9cff44; border-radius: 12px 12px 4px 12px; }
+    .chat-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; color: #b8c8e6; font-size: 10px; }
+    .chat-meta strong { color: #eef4ff; }
+    .chat-content { color: #f4f7ff; font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
+    .chat-message.emote .chat-content { font-size: 30px; line-height: 1.2; }
+    .chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 9px; }
+    .chat-form input { min-width: 0; padding: 10px 12px; }
+    .chat-form .btn { padding: 10px 15px; }
+    .emote-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .emote-btn { border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; min-width: 37px; background: #1a2944; color: white; font-size: 18px; }
+    .emote-btn:hover:not(:disabled) { background: #35558e; border-color: var(--blue); }
+    .emote-btn:disabled { opacity: .4; cursor: wait; }
     .game-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 19px; }
     .tiny { color: var(--muted); font-size: 11px; line-height: 1.5; }
     .winner-box { display: none; margin-top: 17px; padding: 17px; border-radius: 15px; text-align: center; border: 1px solid #61d6a577; background: #1d644a33; }
@@ -110,6 +128,8 @@
       header { margin-bottom: 18px; }
       .header-tag { display: none; }
       .mode-grid, .setup-grid, .move-columns { grid-template-columns: 1fr; }
+      .chat-form { grid-template-columns: 1fr auto; }
+      .chat-messages { height: 190px; }
       .mode-card { min-height: 140px; }
       .panel { border-radius: 18px; }
       .scoreboard { gap: 7px; }
@@ -202,6 +222,29 @@
       </div>
       <div id="winnerBox" class="winner-box"><strong id="winnerText">Player 1 wins!</strong><span>The game board ends on December 31. Nice game!</span></div>
       <div class="history"><h3>Recent moves</h3><div id="historyList" class="history-list"><span class="tiny">No moves yet. The game starts on January 1.</span></div></div>
+      <section class="chat-panel" aria-label="Game chat">
+        <div class="chat-heading"><h3>💬 Game chat</h3><span class="tiny">Chat and emotes are visible to both players</span></div>
+        <div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-empty">No messages yet. Say hello!</div></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" maxlength="180" autocomplete="off" placeholder="Type a message (180 characters max)..." aria-label="Chat message" />
+          <button id="chatSendBtn" class="btn" type="submit">Send</button>
+        </form>
+        <div class="emote-bar" aria-label="Quick emotes">
+          <button class="emote-btn" type="button" onclick="sendEmote('🙂')" aria-label="Smile">🙂</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('😂')" aria-label="Laugh">😂</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('😮')" aria-label="Surprised">😮</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('😎')" aria-label="Cool">😎</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('😢')" aria-label="Sad">😢</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('😡')" aria-label="Angry">😡</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('🎉')" aria-label="Celebrate">🎉</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('👏')" aria-label="Clap">👏</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('🤔')" aria-label="Thinking">🤔</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('👍')" aria-label="Thumbs up">👍</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('👎')" aria-label="Thumbs down">👎</button>
+          <button class="emote-btn" type="button" onclick="sendEmote('❤️')" aria-label="Heart">❤️</button>
+        </div>
+        <div id="chatNotice" class="notice" role="status"></div>
+      </section>
       <div class="game-footer">
         <span class="tiny" id="gameFootnote">A move can change the month OR the day — not both.</span>
         <div class="actions" style="margin:0"><button class="btn secondary" onclick="returnToMenu()">Main menu</button><button id="playAgainBtn" class="btn" style="display:none" onclick="playAgainLocal()">Play again</button></div>
@@ -224,6 +267,7 @@
     let latestOnlineVersion = -1;
     let latestOnlineState = null;
     let onlineBusy = false;
+    let chatBusy = false;
 
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -251,7 +295,7 @@
       onlineGame = false;
       localGame = {
         names: [safeName(document.getElementById('localName1').value, 'Player 1'), safeName(document.getElementById('localName2').value, 'Player 2')],
-        month: 1, day: 1, turn: 1, winner: 0, moves: []
+        month: 1, day: 1, turn: 1, winner: 0, moves: [], chat: []
       };
       renderLocalGame();
       showScreen('gameScreen');
@@ -277,6 +321,7 @@
       document.getElementById('gameFootnote').textContent = 'A move can change the month OR the day — not both.';
       drawChoices(g.month, g.day, !g.winner, (m, d) => makeLocalMove(m, d));
       renderHistory(g.moves);
+      renderChat(g.chat || [], 2);
     }
     function drawChoices(month, day, enabled, onMove) {
       const monthBox = document.getElementById('monthChoices');
@@ -337,10 +382,107 @@
         item.append(b, document.createTextNode(`: ${move.from} → ${move.to}`)); box.appendChild(item);
       });
     }
+
+    function renderChat(messages, myPlayer) {
+      const box = document.getElementById('chatMessages');
+      if (!box) return;
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 35;
+      box.replaceChildren();
+      if (!messages || !messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'chat-empty';
+        empty.textContent = 'No messages yet. Say hello!';
+        box.appendChild(empty);
+        return;
+      }
+      messages.slice(-30).forEach(message => {
+        const item = document.createElement('div');
+        item.className = 'chat-message' + (myPlayer && Number(message.player) === Number(myPlayer) ? ' mine' : '') + (message.type === 'emote' ? ' emote' : '');
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta';
+        const name = document.createElement('strong');
+        name.textContent = message.name || `Player ${message.player || ''}`;
+        meta.appendChild(name);
+        const time = formatChatTime(message.time);
+        if (time) {
+          const timeLabel = document.createElement('span');
+          timeLabel.textContent = time;
+          meta.appendChild(timeLabel);
+        }
+        const content = document.createElement('div');
+        content.className = 'chat-content';
+        content.textContent = message.content || '';
+        item.append(meta, content);
+        box.appendChild(item);
+      });
+      if (wasNearBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function formatChatTime(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    async function sendGameChat(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+      if (!message) return;
+      const sent = await sendChatItem('text', message);
+      if (sent) input.value = '';
+    }
+
+    function sendEmote(emoji) {
+      sendChatItem('emote', emoji);
+    }
+
+    async function sendChatItem(type, content) {
+      if (!content || chatBusy) return false;
+      if (!onlineGame) {
+        if (!localGame) return false;
+        const player = localGame.winner || localGame.turn;
+        localGame.chat.push({
+          player,
+          name: localGame.names[player - 1],
+          type,
+          content,
+          time: new Date().toISOString()
+        });
+        localGame.chat = localGame.chat.slice(-30);
+        renderChat(localGame.chat, 2);
+        return true;
+      }
+      if (!onlineRoom || !onlineToken) return false;
+      chatBusy = true;
+      setChatControlsDisabled(true);
+      try {
+        const result = await apiCall({
+          action: 'chat', room: onlineRoom, token: onlineToken,
+          type, content
+        });
+        if (result.state) applyOnlineState(result.state);
+        clearNotice('chatNotice');
+        return true;
+      } catch (err) {
+        setNotice('chatNotice', err.message, 'error');
+        return false;
+      } finally {
+        chatBusy = false;
+        setChatControlsDisabled(false);
+      }
+    }
+
+    function setChatControlsDisabled(disabled) {
+      document.getElementById('chatSendBtn').disabled = disabled;
+      document.querySelectorAll('.emote-btn').forEach(button => button.disabled = disabled);
+    }
+
     function playAgainLocal() {
       if (!localGame) return;
       const names = [...localGame.names];
-      localGame = { names, month: 1, day: 1, turn: 1, winner: 0, moves: [] };
+      localGame = { names, month: 1, day: 1, turn: 1, winner: 0, moves: [], chat: [] };
       clearNotice('gameNotice'); renderLocalGame();
     }
     function returnToMenu() {
@@ -454,7 +596,7 @@
       document.getElementById('gameFootnote').textContent = yourTurn ? 'It is your turn. Choose one legal move.' : 'The other player must make the next move.';
       drawChoices(Number(s.month), Number(s.day), yourTurn && !onlineBusy, (m, d) => makeOnlineMove(m, d));
       renderHistory(s.moves || []);
-      if (s.winner) stopPolling();
+      renderChat(s.chat || [], onlineSlot);
       clearNotice('gameNotice');
     }
     async function makeOnlineMove(month, day) {
@@ -469,6 +611,7 @@
     }
 
     // Set up small helpers used by the online display and keyboard-friendly form entry.
+    document.getElementById('chatForm').addEventListener('submit', sendGameChat);
     document.getElementById('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
     document.getElementById('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnlineRoom(); });
     document.getElementById('onlineName').addEventListener('keydown', e => { if (e.key === 'Enter') createOnlineRoom(); });
