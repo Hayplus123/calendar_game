@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10182c" />
+  <title>Calendar Duel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: rgba(23, 33, 57, .88);
+      --panel2: rgba(31, 44, 72, .82);
+      --line: rgba(173, 194, 235, .16);
+      --muted: #a7b4ce;
+      --text: #f4f7ff;
+      --blue: #6e9cff;
+      --blue2: #3f6fdb;
+      --green: #61d6a5;
+      --gold: #ffd477;
+      --red: #ff808b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 5%, rgba(66, 104, 194, .30), transparent 36%),
+        radial-gradient(ellipse at 90% 85%, rgba(40, 153, 133, .15), transparent 35%),
+        var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .page { width: min(1040px, calc(100% - 30px)); margin: 0 auto; padding: 30px 0 50px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(145deg, #6e9cff, #5260cf); box-shadow: 0 10px 30px #4569d344; font-size: 24px; }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: .12em; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .18em; margin-top: 3px; }
+    .header-tag { color: var(--muted); font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: clamp(20px, 4vw, 34px); box-shadow: 0 22px 70px #0005; backdrop-filter: blur(16px); }
+    .screen { display: none; }
+    .screen.active { display: block; animation: appear .22s ease-out; }
+    @keyframes appear { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+    .eyebrow { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    h2 { font-size: clamp(28px, 5vw, 43px); margin: 9px 0 8px; line-height: 1.08; }
+    .sub { color: var(--muted); line-height: 1.6; margin: 0; max-width: 650px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 30px; }
+    .mode-card { text-align: left; padding: 22px; min-height: 175px; background: var(--panel2); border: 1px solid var(--line); border-radius: 18px; color: var(--text); transition: .18s ease; }
+    .mode-card:hover { transform: translateY(-3px); border-color: #6e9cff99; background: #26385c; }
+    .mode-icon { font-size: 30px; display: block; margin-bottom: 15px; }
+    .mode-card strong { display: block; font-size: 18px; margin-bottom: 7px; }
+    .mode-card span:last-child { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .07em; }
+    input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; background: #0e172b; color: var(--text); outline: none; }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #6e9cff22; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 750; color: white; background: linear-gradient(135deg, var(--blue), var(--blue2)); box-shadow: 0 8px 22px #4569d333; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:disabled { cursor: not-allowed; opacity: .38; filter: grayscale(.4); }
+    .btn.secondary { background: #263653; box-shadow: none; border: 1px solid var(--line); color: #dbe6ff; }
+    .btn.danger { background: #542d42; box-shadow: none; border: 1px solid #ff808b44; }
+    .back { border: 0; padding: 7px 0; color: var(--muted); background: transparent; margin-bottom: 17px; }
+    .back:hover { color: white; }
+    .notice { display: none; margin-top: 15px; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+    .notice.show { display: block; }
+    .notice.error { color: #ffd8dc; background: #6b263344; border: 1px solid #ff808b55; }
+    .notice.info { color: #d6e3ff; background: #34558a33; border: 1px solid #6e9cff44; }
+    .notice.success { color: #d4ffed; background: #1d644a33; border: 1px solid #61d6a555; }
+    .room-code { display: inline-flex; align-items: center; gap: 10px; border: 1px dashed #6e9cff88; background: #172748; padding: 10px 13px; border-radius: 12px; font-weight: 900; letter-spacing: .2em; font-size: 20px; }
+    .game-top { display: flex; justify-content: space-between; gap: 15px; align-items: flex-start; flex-wrap: wrap; }
+    .game-top h2 { font-size: 28px; }
+    .status-pill { padding: 8px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #cfe0ff; background: #2b4777; border: 1px solid #6e9cff44; }
+    .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 24px 0 20px; }
+    .player { padding: 13px 15px; border: 1px solid var(--line); border-radius: 15px; background: #101a30; min-width: 0; }
+    .player.active-turn { border-color: var(--green); box-shadow: 0 0 0 2px #61d6a51c, 0 8px 25px #61d6a511; }
+    .player small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
+    .player strong { display: block; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .versus { color: #7182a5; font-size: 11px; font-weight: 900; letter-spacing: .16em; }
+    .date-stage { text-align: center; padding: 24px 15px 27px; border-radius: 20px; border: 1px solid #6e9cff36; background: radial-gradient(ellipse at 50% 0%, #4267a544, transparent 70%), #101a30; }
+    .date-stage .date-label { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .big-date { font-size: clamp(55px, 11vw, 88px); font-weight: 900; line-height: 1.05; letter-spacing: -.055em; margin: 8px 0 5px; }
+    .date-hint { color: var(--muted); font-size: 13px; }
+    .move-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 18px; }
+    .move-box { padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: #101a30; min-width: 0; }
+    .move-box h3 { margin: 0 0 5px; font-size: 15px; }
+    .move-box p { margin: 0 0 13px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 7px; max-height: 210px; overflow-y: auto; padding-right: 3px; }
+    .choice { border: 1px solid #5d78aa55; background: #1a2b4b; color: #e4ecff; border-radius: 9px; padding: 9px 5px; font-size: 12px; font-weight: 750; }
+    .choice:hover:not(:disabled) { background: #35558e; border-color: var(--blue); }
+    .choice:disabled { opacity: .32; cursor: not-allowed; }
+    .waiting { display: none; color: var(--gold); font-size: 13px; margin-top: 15px; }
+    .waiting.show { display: block; }
+    .history { margin-top: 20px; }
+    .history h3 { font-size: 13px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 9px; }
+    .history-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .history-item { padding: 7px 10px; font-size: 11px; color: #bfcae1; background: #1a2944; border: 1px solid var(--line); border-radius: 9px; }
+    .history-item b { color: white; }
+    .game-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 19px; }
+    .tiny { color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .winner-box { display: none; margin-top: 17px; padding: 17px; border-radius: 15px; text-align: center; border: 1px solid #61d6a577; background: #1d644a33; }
+    .winner-box.show { display: block; }
+    .winner-box strong { display: block; color: var(--green); font-size: 22px; margin-bottom: 5px; }
+    .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid #ffffff44; border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 650px) {
+      .page { width: min(100% - 20px, 600px); padding-top: 18px; }
+      header { margin-bottom: 18px; }
+      .header-tag { display: none; }
+      .mode-grid, .setup-grid, .move-columns { grid-template-columns: 1fr; }
+      .mode-card { min-height: 140px; }
+      .panel { border-radius: 18px; }
+      .scoreboard { gap: 7px; }
+      .player { padding: 11px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">▦</div>
+        <div><h1>CALENDAR DUEL</h1><small>ONE DATE. TWO PLAYERS. ONE WINNER.</small></div>
+      </div>
+      <div class="header-tag">Local + Online Multiplayer</div>
+    </header>
+
+    <section id="homeScreen" class="screen active panel">
+      <div class="eyebrow">The date-changing strategy game</div>
+      <h2>Can you reach<br>December 31 first?</h2>
+      <p class="sub">Take turns moving forward through the calendar. On each turn, change the month <b>or</b> the day — never both. The first player to land exactly on December 31 wins.</p>
+      <div class="mode-grid">
+        <button class="mode-card" onclick="showScreen('localSetupScreen')">
+          <span class="mode-icon">👥</span><strong>Local multiplayer</strong><span>Two players, one device. Take turns choosing moves.</span>
+        </button>
+        <button class="mode-card" onclick="showScreen('onlineSetupScreen')">
+          <span class="mode-icon">🌐</span><strong>Online multiplayer</strong><span>Create a room or join a friend using a room code.</span>
+        </button>
+      </div>
+      <div class="notice info show" style="margin-top:22px">Every move must be later than the current date. You may skip ahead, but you cannot change the month and day in the same move.</div>
+    </section>
+
+    <section id="localSetupScreen" class="screen panel">
+      <button class="back" onclick="showScreen('homeScreen')">← Back</button>
+      <div class="eyebrow">Same-device game</div><h2>Choose your players</h2>
+      <p class="sub">Both players share the screen and take turns. Player 1 goes first.</p>
+      <div class="setup-grid">
+        <div class="field"><label for="localName1">PLAYER 1</label><input id="localName1" maxlength="18" value="Player 1" /></div>
+        <div class="field"><label for="localName2">PLAYER 2</label><input id="localName2" maxlength="18" value="Player 2" /></div>
+      </div>
+      <div class="actions"><button class="btn" onclick="startLocalGame()">Start game</button></div>
+    </section>
+
+    <section id="onlineSetupScreen" class="screen panel">
+      <button class="back" onclick="showScreen('homeScreen')">← Back</button>
+      <div class="eyebrow">Play across devices</div><h2>Online multiplayer</h2>
+      <p class="sub">Enter your name, then create a room or join one that already exists. Your friend needs the six-character room code.</p>
+      <div class="setup-grid">
+        <div class="field"><label for="onlineName">YOUR PLAYER NAME</label><input id="onlineName" maxlength="18" placeholder="Enter a name" /></div>
+        <div class="field"><label for="joinCode">ROOM CODE (TO JOIN)</label><input id="joinCode" maxlength="6" placeholder="Example: A7K9Q2" style="text-transform:uppercase; letter-spacing:.16em" /></div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="createOnlineRoom()" id="createRoomBtn">Create room</button>
+        <button class="btn secondary" onclick="joinOnlineRoom()" id="joinRoomBtn">Join room</button>
+      </div>
+      <div id="onlineSetupNotice" class="notice"></div>
+      <p class="tiny" style="margin-top:20px">Online play needs your Google Apps Script web-app URL added in the code. The Google Sheet stores room and move data.</p>
+    </section>
+
+    <section id="gameScreen" class="screen panel">
+      <div class="game-top">
+        <div><div class="eyebrow" id="gameModeLabel">Local game</div><h2 id="gameTitle">The calendar is yours.</h2><p class="sub" id="gameSubtitle">Choose one part of the date to move forward.</p></div>
+        <div class="status-pill" id="connectionStatus">LOCAL GAME</div>
+      </div>
+      <div id="roomShare" style="display:none; margin-top:17px">
+        <div class="tiny" style="margin-bottom:8px">SHARE THIS ROOM CODE WITH YOUR FRIEND</div>
+        <div class="room-code"><span id="roomCodeText">------</span></div>
+        <button class="btn secondary" style="padding:9px 12px; margin-left:7px" onclick="copyRoomCode()">Copy code</button>
+      </div>
+      <div class="scoreboard">
+        <div id="playerCard1" class="player active-turn"><small>PLAYER 1</small><strong id="playerName1">Player 1</strong></div>
+        <div class="versus">VS</div>
+        <div id="playerCard2" class="player"><small>PLAYER 2</small><strong id="playerName2">Waiting...</strong></div>
+      </div>
+      <div class="date-stage">
+        <div class="date-label">CURRENT DATE</div>
+        <div class="big-date" id="currentDate">JAN 1</div>
+        <div class="date-hint" id="turnText">Player 1's turn</div>
+      </div>
+      <div id="waitingText" class="waiting"><span class="spinner"></span>Waiting for the other player to join this room...</div>
+      <div class="move-columns">
+        <div class="move-box">
+          <h3>📅 Change the month</h3><p>Keep the day the same. Pick a later month where that day exists.</p>
+          <div id="monthChoices" class="choice-grid"></div>
+        </div>
+        <div class="move-box">
+          <h3>🔢 Change the day</h3><p>Keep the month the same. Pick a later day in this month.</p>
+          <div id="dayChoices" class="choice-grid"></div>
+        </div>
+      </div>
+      <div id="winnerBox" class="winner-box"><strong id="winnerText">Player 1 wins!</strong><span>The calendar ends on December 31. Nice game!</span></div>
+      <div class="history"><h3>Recent moves</h3><div id="historyList" class="history-list"><span class="tiny">No moves yet. The game starts on January 1.</span></div></div>
+      <div class="game-footer">
+        <span class="tiny" id="gameFootnote">A move can change the month OR the day — not both.</span>
+        <div class="actions" style="margin:0"><button class="btn secondary" onclick="returnToMenu()">Main menu</button><button id="playAgainBtn" class="btn" style="display:none" onclick="playAgainLocal()">Play again</button></div>
+      </div>
+      <div id="gameNotice" class="notice"></div>
+    </section>
+  </main>
+
+  <script>
+    // Paste your deployed Google Apps Script Web App URL here (the one ending in /exec).
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeQFG3i_1e2n_5Q8nnLqX4tCvbX6fWFgk3UiHVEOZnNf61zTG1fD2hyx4Qm19xSiOTsw/exec";
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // This game uses a non-leap-year calendar.
+    let localGame = null;
+    let onlineGame = false;
+    let onlineRoom = "";
+    let onlineToken = "";
+    let onlineSlot = 0;
+    let pollTimer = null;
+    let latestOnlineVersion = -1;
+    let latestOnlineState = null;
+    let onlineBusy = false;
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function safeName(value, fallback) {
+      const name = String(value || '').trim().replace(/[<>]/g, '').slice(0, 18);
+      return name || fallback;
+    }
+    function monthShort(m) { return MONTHS[m - 1].slice(0, 3).toUpperCase(); }
+    function dateText(m, d) { return `${monthShort(m)} ${d}`; }
+    function fullDate(m, d) { return `${MONTHS[m - 1]} ${d}`; }
+    function setNotice(id, text, type = 'info') {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `notice ${type} show`;
+    }
+    function clearNotice(id) {
+      const el = document.getElementById(id);
+      el.textContent = '';
+      el.className = 'notice';
+    }
+    function startLocalGame() {
+      stopPolling();
+      onlineGame = false;
+      localGame = {
+        names: [safeName(document.getElementById('localName1').value, 'Player 1'), safeName(document.getElementById('localName2').value, 'Player 2')],
+        month: 1, day: 1, turn: 1, winner: 0, moves: []
+      };
+      renderLocalGame();
+      showScreen('gameScreen');
+    }
+    function renderLocalGame() {
+      const g = localGame;
+      if (!g) return;
+      document.getElementById('gameModeLabel').textContent = 'Local multiplayer';
+      document.getElementById('gameTitle').textContent = g.winner ? 'Game complete!' : 'The calendar is yours.';
+      document.getElementById('gameSubtitle').textContent = g.winner ? 'December 31 has been reached.' : 'Choose one part of the date to move forward.';
+      document.getElementById('connectionStatus').textContent = 'LOCAL GAME';
+      document.getElementById('roomShare').style.display = 'none';
+      document.getElementById('playerName1').textContent = g.names[0];
+      document.getElementById('playerName2').textContent = g.names[1];
+      document.getElementById('playerCard1').classList.toggle('active-turn', !g.winner && g.turn === 1);
+      document.getElementById('playerCard2').classList.toggle('active-turn', !g.winner && g.turn === 2);
+      document.getElementById('currentDate').textContent = dateText(g.month, g.day);
+      document.getElementById('turnText').textContent = g.winner ? `${g.names[g.winner - 1]} reached December 31!` : `${g.names[g.turn - 1]}'s turn`;
+      document.getElementById('waitingText').classList.remove('show');
+      document.getElementById('winnerBox').classList.toggle('show', !!g.winner);
+      document.getElementById('winnerText').textContent = g.winner ? `${g.names[g.winner - 1]} wins!` : '';
+      document.getElementById('playAgainBtn').style.display = g.winner ? 'inline-block' : 'none';
+      document.getElementById('gameFootnote').textContent = 'A move can change the month OR the day — not both.';
+      drawChoices(g.month, g.day, !g.winner, (m, d) => makeLocalMove(m, d));
+      renderHistory(g.moves);
+    }
+    function drawChoices(month, day, enabled, onMove) {
+      const monthBox = document.getElementById('monthChoices');
+      const dayBox = document.getElementById('dayChoices');
+      monthBox.replaceChildren(); dayBox.replaceChildren();
+      for (let m = month + 1; m <= 12; m++) {
+        if (day <= DAYS_IN_MONTH[m - 1]) {
+          const b = document.createElement('button');
+          b.className = 'choice'; b.textContent = `${MONTHS[m - 1].slice(0, 3)} ${day}`;
+          b.disabled = !enabled;
+          b.addEventListener('click', () => onMove(m, day));
+          monthBox.appendChild(b);
+        }
+      }
+      if (!monthBox.children.length) {
+        const t = document.createElement('span'); t.className = 'tiny'; t.textContent = 'No later month keeps this day valid.'; monthBox.appendChild(t);
+      }
+      for (let d = day + 1; d <= DAYS_IN_MONTH[month - 1]; d++) {
+        const b = document.createElement('button');
+        b.className = 'choice'; b.textContent = `${MONTHS[month - 1].slice(0, 3)} ${d}`;
+        b.disabled = !enabled;
+        b.addEventListener('click', () => onMove(month, d));
+        dayBox.appendChild(b);
+      }
+      if (!dayBox.children.length) {
+        const t = document.createElement('span'); t.className = 'tiny'; t.textContent = 'No later days in this month.'; dayBox.appendChild(t);
+      }
+    }
+    function makeLocalMove(month, day) {
+      const g = localGame;
+      if (!g || g.winner) return;
+      if (!isLegalMove(g.month, g.day, month, day)) return;
+      const from = fullDate(g.month, g.day);
+      const player = g.turn;
+      g.month = month; g.day = day;
+      g.moves.unshift({ player, name: g.names[player - 1], from, to: fullDate(month, day) });
+      g.moves = g.moves.slice(0, 12);
+      if (month === 12 && day === 31) g.winner = player;
+      else g.turn = player === 1 ? 2 : 1;
+      renderLocalGame();
+    }
+    function isLegalMove(oldMonth, oldDay, newMonth, newDay) {
+      const monthMove = newMonth > oldMonth && newDay === oldDay && newDay <= DAYS_IN_MONTH[newMonth - 1];
+      const dayMove = newMonth === oldMonth && newDay > oldDay && newDay <= DAYS_IN_MONTH[newMonth - 1];
+      return Number.isInteger(newMonth) && Number.isInteger(newDay) && (monthMove || dayMove) && newMonth >= 1 && newMonth <= 12;
+    }
+    function renderHistory(moves) {
+      const box = document.getElementById('historyList');
+      box.replaceChildren();
+      if (!moves || !moves.length) {
+        const t = document.createElement('span'); t.className = 'tiny'; t.textContent = 'No moves yet. The game starts on January 1.'; box.appendChild(t); return;
+      }
+      moves.slice(0, 8).forEach(move => {
+        const item = document.createElement('span'); item.className = 'history-item';
+        const b = document.createElement('b'); b.textContent = move.name || `Player ${move.player}`;
+        item.append(b, document.createTextNode(`: ${move.from} → ${move.to}`)); box.appendChild(item);
+      });
+    }
+    function playAgainLocal() {
+      if (!localGame) return;
+      const names = [...localGame.names];
+      localGame = { names, month: 1, day: 1, turn: 1, winner: 0, moves: [] };
+      clearNotice('gameNotice'); renderLocalGame();
+    }
+    function returnToMenu() {
+      stopPolling(); onlineGame = false; onlineBusy = false; onlineRoom = ''; onlineSlot = 0;
+      showScreen('homeScreen');
+    }
+
+    function checkApiConfigured() {
+      return APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith('https://script.google.com/') && APPS_SCRIPT_URL.endsWith('/exec');
+    }
+    function getPlayerToken() {
+      let token = localStorage.getItem('calendarDuelPlayerToken');
+      if (!token) {
+        const bytes = new Uint8Array(24);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('calendarDuelPlayerToken', token);
+      }
+      return token;
+    }
+    function apiCall(params) {
+      return new Promise((resolve, reject) => {
+        if (!checkApiConfigured()) { reject(new Error('Add your Apps Script /exec URL to APPS_SCRIPT_URL in index.html first.')); return; }
+        const callbackName = 'calendarDuelCb_' + Math.random().toString(36).slice(2);
+        const script = document.createElement('script');
+        let finished = false;
+        const cleanup = () => { if (finished) return; finished = true; delete window[callbackName]; script.remove(); clearTimeout(timer); };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('The server did not respond. Check your Apps Script deployment and try again.')); }, 12000);
+        window[callbackName] = data => { cleanup(); if (data && data.ok) resolve(data); else reject(new Error((data && data.error) || 'The server returned an unknown error.')); };
+        const query = new URLSearchParams({ ...params, callback: callbackName, _t: String(Date.now()) });
+        script.onerror = () => { cleanup(); reject(new Error('Could not reach Apps Script. Check the /exec URL and deployment access.')); };
+        script.src = `${APPS_SCRIPT_URL}?${query.toString()}`;
+        document.body.appendChild(script);
+      });
+    }
+    function setOnlineButtons(busy) {
+      document.getElementById('createRoomBtn').disabled = busy;
+      document.getElementById('joinRoomBtn').disabled = busy;
+      document.getElementById('createRoomBtn').textContent = busy ? 'Connecting...' : 'Create room';
+      document.getElementById('joinRoomBtn').textContent = busy ? 'Connecting...' : 'Join room';
+    }
+    async function createOnlineRoom() {
+      clearNotice('onlineSetupNotice'); setOnlineButtons(true);
+      try {
+        const name = safeName(document.getElementById('onlineName').value, 'Player 1');
+        const result = await apiCall({ action: 'create', name, token: getPlayerToken() });
+        enterOnlineGame(result.room, result.state);
+      } catch (err) { setNotice('onlineSetupNotice', err.message, 'error'); }
+      finally { setOnlineButtons(false); }
+    }
+    async function joinOnlineRoom() {
+      clearNotice('onlineSetupNotice'); setOnlineButtons(true);
+      try {
+        const name = safeName(document.getElementById('onlineName').value, 'Player 2');
+        const room = document.getElementById('joinCode').value.trim().toUpperCase();
+        if (!room) throw new Error('Enter a room code first.');
+        const result = await apiCall({ action: 'join', room, name, token: getPlayerToken() });
+        enterOnlineGame(room, result.state);
+      } catch (err) { setNotice('onlineSetupNotice', err.message, 'error'); }
+      finally { setOnlineButtons(false); }
+    }
+    function enterOnlineGame(room, state) {
+      onlineGame = true; onlineRoom = room; onlineToken = getPlayerToken(); onlineSlot = Number(state.myPlayer || 0); latestOnlineVersion = -1; latestOnlineState = null; onlineBusy = false;
+      showScreen('gameScreen');
+      document.getElementById('roomShare').style.display = 'block';
+      document.getElementById('roomCodeText').textContent = room;
+      document.getElementById('playAgainBtn').style.display = 'none';
+      applyOnlineState(state);
+      startPolling();
+    }
+    async function copyRoomCode() {
+      try { await navigator.clipboard.writeText(onlineRoom); setNotice('gameNotice', 'Room code copied. Send it to your friend!', 'success'); }
+      catch (_) { setNotice('gameNotice', `Your room code is ${onlineRoom}. Copy it manually.`, 'info'); }
+    }
+    function startPolling() {
+      stopPolling(); pollOnlineState(); pollTimer = setInterval(pollOnlineState, 2500);
+    }
+    function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+    async function pollOnlineState() {
+      if (!onlineGame || !onlineRoom || onlineBusy) return;
+      try {
+        const result = await apiCall({ action: 'state', room: onlineRoom, token: onlineToken });
+        applyOnlineState(result.state);
+      } catch (err) {
+        setNotice('gameNotice', err.message + ' The game will keep trying to reconnect.', 'error');
+      }
+    }
+    function applyOnlineState(s) {
+      if (!s) return;
+      latestOnlineVersion = Number(s.version || 0);
+      latestOnlineState = s;
+      onlineSlot = Number(s.myPlayer || onlineSlot || 0);
+      document.getElementById('gameModeLabel').textContent = 'Online multiplayer';
+      document.getElementById('gameTitle').textContent = s.status === 'waiting' ? 'Your room is ready.' : (s.winner ? 'Game complete!' : 'The calendar is yours.');
+      document.getElementById('gameSubtitle').textContent = s.status === 'waiting' ? 'Your friend needs to join before the first move.' : 'Choose one part of the date to move forward.';
+      document.getElementById('connectionStatus').textContent = '● CONNECTED';
+      document.getElementById('roomShare').style.display = 'block';
+      document.getElementById('roomCodeText').textContent = onlineRoom;
+      document.getElementById('playerName1').textContent = s.player1Name || 'Player 1';
+      document.getElementById('playerName2').textContent = s.player2Name || 'Waiting...';
+      document.getElementById('playerCard1').classList.toggle('active-turn', s.status === 'active' && !s.winner && s.currentPlayer === 1);
+      document.getElementById('playerCard2').classList.toggle('active-turn', s.status === 'active' && !s.winner && s.currentPlayer === 2);
+      document.getElementById('currentDate').textContent = dateText(Number(s.month), Number(s.day));
+      const yourTurn = s.status === 'active' && !s.winner && s.currentPlayer === onlineSlot;
+      const currentName = s.currentPlayer === 1 ? s.player1Name : s.player2Name;
+      document.getElementById('turnText').textContent = s.winner ? `${s.winner === 1 ? s.player1Name : s.player2Name} reached December 31!` : (s.status === 'waiting' ? 'Waiting for Player 2 to join' : (yourTurn ? 'Your turn' : `${currentName || 'Opponent'} is choosing...`));
+      document.getElementById('waitingText').classList.toggle('show', s.status === 'waiting');
+      document.getElementById('winnerBox').classList.toggle('show', !!s.winner);
+      document.getElementById('winnerText').textContent = s.winner ? `${s.winner === 1 ? s.player1Name : s.player2Name} wins!` : '';
+      document.getElementById('gameFootnote').textContent = yourTurn ? 'It is your turn. Choose one legal move.' : 'The other player must make the next move.';
+      drawChoices(Number(s.month), Number(s.day), yourTurn && !onlineBusy, (m, d) => makeOnlineMove(m, d));
+      renderHistory(s.moves || []);
+      if (s.winner) stopPolling();
+      clearNotice('gameNotice');
+    }
+    async function makeOnlineMove(month, day) {
+      if (!onlineGame || onlineBusy) return;
+      onlineBusy = true;
+      if (latestOnlineState) drawChoices(Number(latestOnlineState.month), Number(latestOnlineState.day), false, () => {});
+      try {
+        const result = await apiCall({ action: 'move', room: onlineRoom, token: onlineToken, month: String(month), day: String(day) });
+        if (result.state) applyOnlineState(result.state);
+      } catch (err) { setNotice('gameNotice', err.message, 'error'); }
+      finally { onlineBusy = false; }
+    }
+
+    // Set up small helpers used by the online display and keyboard-friendly form entry.
+    document.getElementById('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
+    document.getElementById('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnlineRoom(); });
+    document.getElementById('onlineName').addEventListener('keydown', e => { if (e.key === 'Enter') createOnlineRoom(); });
+  </script>
+</body>
+</html>
